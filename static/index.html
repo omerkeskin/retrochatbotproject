@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Retro Sohbet 97</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <main class="window">
+    <header class="titlebar">
+      <h1>Retro Sohbet 97 - [#turkiye]</h1>
+    </header>
+
+    <div class="toolbar">
+      <button type="button" id="clear">Yeni sohbet</button>
+    </div>
+
+    <div class="panes">
+      <div id="log" class="log" role="log" aria-label="Sohbet" tabindex="0"></div>
+      <aside class="nicks" aria-label="Odadakiler">
+        <div>@Retrocan</div>
+        <div>Misafir</div>
+      </aside>
+    </div>
+
+    <form id="form" class="composer">
+      <label for="input">Mesaj:</label>
+      <input id="input" type="text" maxlength="2000" autocomplete="off" autofocus>
+      <button type="submit" id="send">Gönder</button>
+    </form>
+
+    <footer id="status" class="statusbar" role="status">Bağlandı</footer>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

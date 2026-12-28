@@ -1,16 +1,113 @@
-# This is a sample Python script.
+import json
+import logging
+import os
+from collections.abc import AsyncIterator
+from pathlib import Path
+from typing import Annotated, Literal
 
-# Press ⌃R to execute it or replace it with your code.
-# Press Double ⇧ to search everywhere for classes, files, tool windows, actions, and settings.
+import openai
+from dotenv import load_dotenv
+from fastapi import Depends, FastAPI, HTTPException
+from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+
+from persona import PERSONA
+
+BASE_DIR = Path(__file__).resolve().parent
+DEFAULT_MODEL = "gpt-6.3-astra"
+
+logger = logging.getLogger("uvicorn.error")
+app = FastAPI(title="Retro Chatbot")
 
 
-def print_hi(name):
-    # Use a breakpoint in the code line below to debug your script.
-    print(f'Hi, {name}')  # Press ⌘F8 to toggle the breakpoint.
+class Message(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=20000)
 
 
-# Press the green button in the gutter to run the script.
-if __name__ == '__main__':
-    print_hi('PyCharm')
+class ChatRequest(BaseModel):
+    # Sunucu sohbeti saklamaz, tarayıcı her istekte geçmişi gönderir.
+    messages: list[Message] = Field(min_length=1, max_length=40)
 
-# See PyCharm help at https://www.jetbrains.com/help/pycharm/
+
+async def get_client() -> AsyncIterator[openai.AsyncOpenAI]:
+    # Her istekte okunur, böylece .env sonradan doldurulursa yeniden başlatmak gerekmez.
+    load_dotenv(BASE_DIR / ".env", override=True)
+    if not os.getenv("OPENAI_API_KEY"):
+        raise HTTPException(503, "OPENAI_API_KEY bulunamadı. .env dosyasına anahtarını ekle.")
+    async with openai.AsyncOpenAI() as client:
+        yield client
+
+
+def line(kind: str, text: str = "") -> str:
+    """Akıştaki tek bir olay: her satır ayrı bir JSON nesnesi."""
+    return json.dumps({"type": kind, "text": text}, ensure_ascii=False) + "\n"
+
+
+def explain(error: openai.OpenAIError) -> str:
+    # Akış başladıktan sonra gelen hatalar düz APIError olur, nedeni yalnızca code'da yazar.
+    code = getattr(error, "code", None)
+    if code in ("credit_balance_exhausted", "insufficient_quota"):
+        return "OpenAI hesabında kredi kalmamış. Hesabına kredi ekleyip tekrar dene."
+    if isinstance(error, openai.AuthenticationError):
+        return "OpenAI anahtarı geçersiz. .env dosyasını kontrol et."
+    if isinstance(error, openai.RateLimitError) or code == "rate_limit_exceeded":
+        return "OpenAI dakikalık istek sınırı doldu. Bir dakika bekleyip tekrar dene."
+    if isinstance(error, (openai.NotFoundError, openai.PermissionDeniedError)):
+        return "Bu modele erişilemiyor. .env içindeki OPENAI_MODEL değerini kontrol et."
+    if isinstance(error, openai.APIConnectionError):
+        return "OpenAI'ya bağlanılamadı. İnternet bağlantını kontrol et."
+    return "OpenAI bir hata döndürdü. Biraz sonra tekrar dene."
+
+
+async def generate(client: openai.AsyncOpenAI, messages: list[Message]) -> AsyncIterator[str]:
+    try:
+        stream = await client.responses.create(
+            model=os.getenv("OPENAI_MODEL") or DEFAULT_MODEL,
+            instructions=PERSONA,
+            input=[m.model_dump() for m in messages],
+            reasoning={"effort": "low"},
+            max_output_tokens=3000,
+            store=False,
+            stream=True,
+        )
+        async for event in stream:
+            if event.type in ("response.output_text.delta", "response.refusal.delta"):
+                yield line("delta", event.delta)
+            elif event.type == "response.completed":
+                yield line("done")
+                return
+            elif event.type in ("response.failed", "response.incomplete", "error"):
+                logger.error("OpenAI cevabı tamamlanmadı: %s", event.type)
+                break
+        yield line("error", "Cevap yarıda kesildi. Tekrar dene.")
+    except openai.OpenAIError as error:
+        logger.error("OpenAI hatası: %s (%s)", type(error).__name__, getattr(error, "code", None))
+        yield line("error", explain(error))
+
+
+@app.post("/api/chat")
+async def chat(
+    request: ChatRequest,
+    client: Annotated[openai.AsyncOpenAI, Depends(get_client)],
+) -> StreamingResponse:
+    if request.messages[-1].role != "user":
+        raise HTTPException(422, "Son mesaj kullanıcıdan gelmeli.")
+    return StreamingResponse(
+        generate(client, request.messages), media_type="application/x-ndjson"
+    )
+
+
+@app.get("/", include_in_schema=False)
+async def index() -> FileResponse:
+    return FileResponse(BASE_DIR / "static" / "index.html")
+
+
+app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run("main:app", host="127.0.0.1", port=8100, reload=True)
