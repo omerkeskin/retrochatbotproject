@@ -5,6 +5,7 @@
   --dark: #000000;
   --title: #000080;
   --desktop: #008080;
+  --wall: #d5efe0;
 }
 
 * { box-sizing: border-box; }
@@ -66,6 +67,131 @@ button:disabled { color: #5a5a5a; }
 
 :focus-visible { outline: 1px dotted var(--dark); outline-offset: -5px; }
 
+.toolbar { display: flex; gap: 4px; }
+
+/* Hamamböceği kliniği */
+.clinic {
+  width: 100%;
+  height: 150px;
+  flex: none;
+  background: var(--wall);
+  border: 2px solid;
+  border-color: var(--shadow) var(--light) var(--light) var(--shadow);
+}
+
+.clinic .floor { fill: #8fb8a4; }
+.clinic .metal { fill: none; stroke: #555; stroke-width: 3; }
+.clinic text { font: bold 11px Tahoma, Geneva, sans-serif; text-anchor: middle; }
+.clinic .sign { fill: #00601f; }
+.clinic .cry, .clinic .notes, .clinic .flatline { visibility: hidden; }
+.clinic .cry { fill: #b00000; }
+.clinic .notes text { font-size: 15px; fill: #7f007f; }
+.leg, .antenna { fill: none; stroke: #3b1c0a; stroke-width: 3; stroke-linecap: round; }
+.antenna { stroke-width: 1.5; }
+.pulse, .flatline { fill: none; stroke: #33ff66; stroke-width: 1.5; }
+
+.leg, .mouth, .patient, .notes text { transform-box: fill-box; }
+.leg { transform-origin: 50% 100%; animation: kick 1.2s ease-in-out infinite alternate; }
+.leg:nth-of-type(odd) { animation-delay: -0.6s; }
+.pulse { stroke-dasharray: 100; animation: pulse 1.6s linear infinite; }
+
+/* Cevap beklerken veya düğmeye basınca lülülü krizi */
+.clinic.singing .sign { visibility: hidden; }
+.clinic.singing :is(.cry, .notes) { visibility: visible; }
+.clinic.singing .leg { animation-duration: 0.14s; }
+.clinic.singing .pulse { animation-duration: 0.5s; }
+.clinic.singing .patient { animation: shake 0.16s linear infinite; }
+.clinic.singing .mouth { transform-origin: center; animation: sing 0.14s infinite alternate; }
+.clinic.singing .notes text { animation: float 0.9s linear infinite; }
+.clinic.singing .notes text:nth-child(2) { animation-delay: -0.3s; }
+.clinic.singing .notes text:nth-child(3) { animation-delay: -0.6s; }
+
+.doctor { visibility: hidden; }
+.clinic .doctor text { fill: #b00000; }
+.clinic.singing .doctor { visibility: visible; animation: run 1.8s linear infinite; }
+
+/* Lülülü partisi: tıklamaları engellemez, sohbetin üstünde oynar */
+.party {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.party > * { position: absolute; }
+
+.party .shout {
+  top: 42%;
+  width: 100%;
+  text-align: center;
+  font: bold clamp(44px, 13vw, 130px) Impact, "Arial Black", sans-serif;
+  color: #ffeb3b;
+  -webkit-text-stroke: 3px #000;
+  text-shadow: 6px 6px 0 #d5007f;
+  animation: shout 0.5s ease-in-out infinite alternate;
+}
+
+.party .drop {
+  top: -60px;
+  font: bold 24px Impact, "Arial Black", sans-serif;
+  color: #ff5fc4;
+  -webkit-text-stroke: 1px #000;
+  animation: drop 2.4s linear infinite backwards;
+}
+
+.party .dancer {
+  bottom: -6px;
+  width: 11vw;
+  max-width: 90px;
+  transform-origin: 50% 100%;
+  animation: dance 0.36s ease-in-out infinite alternate;
+}
+
+.party .dancer:nth-of-type(odd) { animation-direction: alternate-reverse; }
+
+.party .ambulance { bottom: 90px; font-size: 90px; animation: ambulance 3s linear infinite; }
+
+.partying { overflow: hidden; animation: disco 6s linear infinite; }
+.partying .window { animation: sway 0.4s ease-in-out infinite alternate; }
+
+/* Hata olunca nabız düzleşir */
+.clinic.failed .pulse { visibility: hidden; }
+.clinic.failed .flatline { visibility: visible; }
+.clinic.failed .leg { animation: none; }
+
+.walker {
+  position: fixed;
+  z-index: -1;
+  left: 0;
+  top: 2px;
+  width: 44px;
+  animation: walk 16s linear infinite;
+}
+
+.walker.second {
+  top: auto;
+  bottom: 0;
+  animation-duration: 23s;
+  animation-direction: reverse;
+}
+
+.walker.second use { transform: scaleX(-1); transform-origin: 30px; }
+
+@keyframes run { from { transform: translateX(-60px); } to { transform: translateX(430px); } }
+@keyframes shout { from { transform: rotate(-7deg) scale(0.85); } to { transform: rotate(7deg) scale(1.1); } }
+@keyframes drop { from { transform: translateY(0) rotate(-20deg); } to { transform: translateY(115vh) rotate(25deg); } }
+@keyframes dance { from { transform: rotate(-20deg) translateY(0); } to { transform: rotate(20deg) translateY(-26px); } }
+@keyframes ambulance { from { transform: translateX(105vw); } to { transform: translateX(-130px); } }
+@keyframes sway { from { transform: rotate(-1.2deg) translateY(3px); } to { transform: rotate(1.2deg) translateY(-3px); } }
+@keyframes disco { 0%, 100% { background: #008080; } 25% { background: #a0007a; } 50% { background: #5b2bbf; } 75% { background: #b85c00; } }
+@keyframes kick { from { transform: rotate(-14deg); } to { transform: rotate(14deg); } }
+@keyframes shake { 25% { transform: translate(-1.5px, 1px); } 75% { transform: translate(1.5px, -1px); } }
+@keyframes sing { to { transform: scale(1.4, 2); } }
+@keyframes float { from { transform: translateY(4px); opacity: 1; } to { transform: translateY(-14px); opacity: 0; } }
+@keyframes pulse { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+@keyframes walk { from { transform: translateX(-60px); } to { transform: translateX(100vw); } }
+
 .panes {
   flex: 1;
   min-height: 0;
@@ -110,5 +236,11 @@ button:disabled { color: #5a5a5a; }
 
 @media (max-width: 600px) {
   body { padding: 0; }
-  .nicks { display: none; }
+  .nicks, .walker { display: none; }
+  .clinic { height: 120px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, .clinic.singing * { animation: none !important; }
+  .walker, .doctor, .drop, .ambulance { display: none; }
 }

@@ -1,3 +1,4 @@
+import base64
 import json
 from types import SimpleNamespace
 
@@ -29,10 +30,22 @@ class FakeOpenAI:
         return stream()
 
 
+@pytest.fixture(autouse=True)
+def environment(monkeypatch):
+    """Testler gerçek .env dosyasını okumaz."""
+    monkeypatch.setattr(main, "load_dotenv", lambda *_, **__: None)
+    monkeypatch.setenv("APP_PASSWORD", "çay-simit")
+
+
 @pytest.fixture
 def client():
-    yield TestClient(main.app)
+    yield TestClient(main.app, headers=login("çay-simit"))
     main.app.dependency_overrides.clear()
+
+
+def login(password):
+    token = base64.b64encode(f"misafir:{password}".encode()).decode()
+    return {"Authorization": f"Basic {token}"}
 
 
 def ask(client, fake, messages=None):
@@ -93,7 +106,6 @@ def test_stream_errors_are_explained(client, code, expected):
 
 
 def test_missing_key(client, monkeypatch):
-    monkeypatch.setattr(main, "load_dotenv", lambda *_, **__: None)
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     response = client.post("/api/chat", json={"messages": [{"role": "user", "content": "Selam"}]})
     assert response.status_code == 503
@@ -113,3 +125,23 @@ def test_rejects_bad_messages(client, messages):
 def test_serves_page(client):
     assert "Retro Sohbet 97" in client.get("/").text
     assert client.get("/static/app.js").status_code == 200
+
+
+@pytest.mark.parametrize("path", ["/", "/static/app.js", "/docs", "/openapi.json"])
+@pytest.mark.parametrize("headers", [
+    {}, login("yanlış"), login(""), {"Authorization": "Basic %%%"}, {"Authorization": "Bearer x"},
+])
+def test_everything_needs_password(path, headers):
+    response = TestClient(main.app).get(path, headers=headers)
+    assert response.status_code == 401
+    assert response.headers["WWW-Authenticate"].startswith("Basic")
+
+
+def test_chat_needs_password():
+    assert TestClient(main.app).post("/api/chat", json={}).status_code == 401
+
+
+@pytest.mark.parametrize("host, status", [("127.0.0.1", 200), ("192.168.1.22", 503)])
+def test_without_password_only_this_computer_can_connect(monkeypatch, host, status):
+    monkeypatch.delenv("APP_PASSWORD")
+    assert TestClient(main.app, client=(host, 5000)).get("/").status_code == status

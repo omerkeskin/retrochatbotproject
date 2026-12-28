@@ -11,7 +11,9 @@ python3 -m venv .venv
 cp .env.example .env
 ```
 
-`.env` dosyasını aç ve `OPENAI_API_KEY` değerini gir.
+`.env` dosyasını aç ve `OPENAI_API_KEY` değerini gir. Uygulamayı başka cihazlardan
+açacaksan veya internette yayınlayacaksan uzun bir `APP_PASSWORD` da belirle. Tarayıcı
+sorduğunda kullanıcı adına istediğini yazabilirsin, yalnızca şifre kontrol edilir.
 
 ## Çalıştırma
 

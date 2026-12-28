@@ -1,14 +1,17 @@
+import base64
+import binascii
 import json
 import logging
 import os
+import secrets
 from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Annotated, Literal
 
 import openai
 from dotenv import load_dotenv
-from fastapi import Depends, FastAPI, HTTPException
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -19,6 +22,39 @@ DEFAULT_MODEL = "gpt-6.3-astra"
 
 logger = logging.getLogger("uvicorn.error")
 app = FastAPI(title="Retro Chatbot")
+
+
+def password_matches(header: str, password: str) -> bool:
+    """Tarayıcının gönderdiği "Basic base64(kullanıcı:şifre)" başlığını kontrol eder."""
+    scheme, _, encoded = header.partition(" ")
+    if scheme.lower() != "basic":
+        return False
+    try:
+        credentials = base64.b64decode(encoded, validate=True)
+    except (binascii.Error, ValueError):
+        return False
+    # Kullanıcı adı önemsiz. compare_digest, süre ölçerek şifre tahminini engeller.
+    _, _, given = credentials.partition(b":")
+    return secrets.compare_digest(given, password.encode())
+
+
+@app.middleware("http")
+async def require_password(request: Request, call_next) -> Response:
+    # Her istekte okunur, böylece .env değişince yeniden başlatmak gerekmez.
+    load_dotenv(BASE_DIR / ".env", override=True)
+    password = os.getenv("APP_PASSWORD")
+    if not password:
+        # Şifre unutulursa uygulama herkese açık kalmasın: yalnızca bu bilgisayar girebilir.
+        if request.client and request.client.host in ("127.0.0.1", "::1"):
+            return await call_next(request)
+        return JSONResponse({"detail": "Dışarıdan erişim için APP_PASSWORD ayarla."}, 503)
+    if not password_matches(request.headers.get("Authorization", ""), password):
+        return JSONResponse(
+            {"detail": "Şifre gerekli."},
+            401,
+            headers={"WWW-Authenticate": 'Basic realm="Retro Sohbet", charset="UTF-8"'},
+        )
+    return await call_next(request)
 
 
 class Message(BaseModel):
@@ -32,8 +68,6 @@ class ChatRequest(BaseModel):
 
 
 async def get_client() -> AsyncIterator[openai.AsyncOpenAI]:
-    # Her istekte okunur, böylece .env sonradan doldurulursa yeniden başlatmak gerekmez.
-    load_dotenv(BASE_DIR / ".env", override=True)
     if not os.getenv("OPENAI_API_KEY"):
         raise HTTPException(503, "OPENAI_API_KEY bulunamadı. .env dosyasına anahtarını ekle.")
     async with openai.AsyncOpenAI() as client:
