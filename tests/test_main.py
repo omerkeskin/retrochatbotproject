@@ -141,7 +141,13 @@ def test_chat_needs_password():
     assert TestClient(main.app).post("/api/chat", json={}).status_code == 401
 
 
-@pytest.mark.parametrize("host, status", [("127.0.0.1", 200), ("192.168.1.22", 503)])
+@pytest.mark.parametrize("host, status", [("127.0.0.1", 200), ("192.168.1.22", 403)])
 def test_without_password_only_this_computer_can_connect(monkeypatch, host, status):
     monkeypatch.delenv("APP_PASSWORD")
     assert TestClient(main.app, client=(host, 5000)).get("/").status_code == status
+
+
+def test_without_password_forwarded_address_is_not_trusted(monkeypatch):
+    monkeypatch.delenv("APP_PASSWORD")
+    visitor = TestClient(main.app, client=("127.0.0.1", 5000))
+    assert visitor.get("/", headers={"X-Forwarded-For": "127.0.0.1"}).status_code == 403

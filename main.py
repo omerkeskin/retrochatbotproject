@@ -45,9 +45,12 @@ async def require_password(request: Request, call_next) -> Response:
     password = os.getenv("APP_PASSWORD")
     if not password:
         # Şifre unutulursa uygulama herkese açık kalmasın: yalnızca bu bilgisayar girebilir.
-        if request.client and request.client.host in ("127.0.0.1", "::1"):
+        # Vekil sunucu arkasında adres X-Forwarded-For ile taklit edilebildiği için,
+        # bu başlığı taşıyan istekler yerel sayılmaz.
+        is_local = request.client and request.client.host in ("127.0.0.1", "::1")
+        if is_local and "x-forwarded-for" not in request.headers:
             return await call_next(request)
-        return JSONResponse({"detail": "Dışarıdan erişim için APP_PASSWORD ayarla."}, 503)
+        return JSONResponse({"detail": "Dışarıdan erişim için APP_PASSWORD ayarla."}, 403)
     if not password_matches(request.headers.get("Authorization", ""), password):
         return JSONResponse(
             {"detail": "Şifre gerekli."},
