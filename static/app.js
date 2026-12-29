@@ -6,38 +6,70 @@ const form = document.querySelector("#form");
 const input = document.querySelector("#input");
 const sendButton = document.querySelector("#send");
 const clearButton = document.querySelector("#clear");
-const statusBar = document.querySelector("#status");
+const statusText = document.querySelector("#status");
 const singButton = document.querySelector("#sing");
-const clinic = document.querySelector("#clinic");
 const party = document.querySelector("#party");
 
 let history = [];
 let audio;
 
-// Metinler hep textContent ile eklenir, böylece HTML olarak çalıştırılmaz.
-function addLine(kind, text, nick) {
-  const paragraph = document.createElement("p");
-  paragraph.className = kind;
-  if (nick) {
-    const name = document.createElement("span");
-    name.className = "nick";
-    name.textContent = `<${nick}> `;
-    paragraph.append(name);
-  }
-  const body = document.createElement("span");
-  body.textContent = text;
-  paragraph.append(body);
-  log.append(paragraph);
+const MOODS = {
+  idle: "Çevrimiçi",
+  busy: "Yazıyor... lülülülü",
+  failed: "Düktur bekliyor",
+};
+
+// Portre, durum ışığı ve nabız ekranı bu değere göre CSS'te değişir.
+function setMood(mood) {
+  document.body.dataset.mood = mood;
+  statusText.textContent = MOODS[mood];
+}
+
+function appendToLog(element) {
+  log.append(element);
   log.scrollTop = log.scrollHeight;
-  return { paragraph, body };
+}
+
+// Metinler hep textContent ile eklenir, böylece HTML olarak çalıştırılmaz.
+function addNotice(text, kind = "") {
+  const notice = document.createElement("p");
+  notice.className = `notice ${kind}`;
+  notice.textContent = text;
+  appendToLog(notice);
+}
+
+function addMessage(kind, nick, text) {
+  const message = document.createElement("div");
+  message.className = `message ${kind}`;
+
+  const avatar = document.createElement(kind === "assistant" ? "img" : "span");
+  avatar.className = "avatar";
+  if (kind === "assistant") {
+    avatar.src = "/static/img/avatar.jpg";
+    avatar.alt = "";
+  } else {
+    avatar.classList.add("initial");
+    avatar.textContent = nick[0];
+    avatar.ariaHidden = "true";
+  }
+
+  const content = document.createElement("div");
+  const name = document.createElement("span");
+  name.className = "nick";
+  name.textContent = nick;
+  const body = document.createElement("div");
+  body.className = "text";
+  body.textContent = text;
+  content.append(name, body);
+
+  message.append(avatar, content);
+  appendToLog(message);
+  return { message, body };
 }
 
 function setBusy(busy) {
   sendButton.disabled = busy;
   clearButton.disabled = busy;
-  statusBar.textContent = busy ? "Retrocan yazıyor... lülülülü" : "Bağlandı";
-  clinic.classList.toggle("singing", busy || party.hasChildNodes());
-  if (busy) clinic.classList.remove("failed");
 }
 
 function playTone(type, from, to, at, length, loudness) {
@@ -73,15 +105,14 @@ function playLululu() {
 }
 
 function startParty() {
-  const dancer = `<svg class="dancer" viewBox="0 0 30 60">
-    <use href="#roach" transform="rotate(-90) translate(-60 0)"/></svg>`;
+  const dancers = ["retrocan", "doktor", "hasta", "doktor", "retrocan", "hasta"];
   party.innerHTML =
     '<div class="ambulance">🚑</div>' +
-    dancer.repeat(9) +
+    dancers.map((name) => `<img class="dancer" src="/static/img/${name}.jpg" alt="">`).join("") +
     '<div class="drop">LÜLÜLÜ</div>'.repeat(16) +
     '<div class="shout">LÜLÜLÜLÜ!</div>';
   party.querySelectorAll(".dancer").forEach((element, i) => {
-    element.style.left = `${i * 11 + 1}%`;
+    element.style.left = `${i * 17 - 1}%`;
   });
   party.querySelectorAll(".drop").forEach((element) => {
     element.style.left = `${Math.random() * 90}%`;
@@ -91,23 +122,19 @@ function startParty() {
   playLululu();
   singButton.disabled = true;
   document.body.classList.add("partying");
-  clinic.classList.remove("failed");
-  clinic.classList.add("singing");
   setTimeout(() => {
     party.replaceChildren();
     document.body.classList.remove("partying");
     singButton.disabled = false;
-    // Hâlâ cevap bekleniyorsa böceği setBusy sakinleştirir.
-    if (!sendButton.disabled) clinic.classList.remove("singing");
   }, PARTY_MS);
 }
 
 function startChat() {
   history = [];
-  clinic.classList.remove("failed");
+  setMood("idle");
   log.replaceChildren();
-  addLine("system", "*** #turkiye kanalına girdin. Yıl 1997.");
-  addLine("assistant", "Selam, hoş geldin! Çaylar benden, sor bakalım :)", "Retrocan");
+  addNotice("#turkiye kanalına girdin. Yıl 1997.");
+  addMessage("assistant", "Retrocan", "Selam, hoş geldin! Çaylar benden, sor bakalım :)");
   input.focus();
 }
 
@@ -163,24 +190,26 @@ form.addEventListener("submit", async (event) => {
   if (!text || sendButton.disabled) return;
 
   input.value = "";
-  addLine("user", text, "Misafir");
-  const line = addLine("assistant", "...", "Retrocan");
+  addMessage("user", "Misafir", text);
+  const answer = addMessage("assistant", "Retrocan", "...");
   setBusy(true);
+  setMood("busy");
 
   // Geçmiş bir kullanıcı mesajıyla başlasın diye tek sayıda mesaj gönderilir.
   const messages = [...history, { role: "user", content: text }].slice(-(MAX_HISTORY - 1));
   try {
     const reply = await requestReply(messages, (partial) => {
       const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
-      line.body.textContent = partial;
+      answer.body.textContent = partial;
       if (atBottom) log.scrollTop = log.scrollHeight;
     });
     history = [...messages, { role: "assistant", content: reply }];
+    setMood("idle");
   } catch (error) {
     // Başarısız mesaj geçmişe girmez, tekrar gönderilebilsin diye kutuya döner.
-    line.paragraph.remove();
-    addLine("error", `*** ${error.message}`);
-    clinic.classList.add("failed");
+    answer.message.remove();
+    addNotice(error.message, "error");
+    setMood("failed");
     if (!input.value) input.value = text;
   } finally {
     setBusy(false);

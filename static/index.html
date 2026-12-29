@@ -3,106 +3,56 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#5a210c">
   <title>Retro Sohbet 97</title>
-  <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="/static/style.css">
+  <link rel="icon" href="/static/img/avatar.jpg">
+  <link rel="stylesheet" href="/static/style.css?v=2">
 </head>
-<body>
-  <!-- Masaüstünde gezinen böcekler -->
-  <svg class="walker" viewBox="0 0 60 30" aria-hidden="true"><use href="#roach"/></svg>
-  <svg class="walker second" viewBox="0 0 60 30" aria-hidden="true"><use href="#roach"/></svg>
-
+<!-- data-mood: idle, busy veya failed. Portreyi ve nabzı bu değer seçer. -->
+<body data-mood="idle">
   <main class="window">
     <header class="titlebar">
-      <h1>Retro Sohbet 97 - [#turkiye]</h1>
+      <h1>Retro Sohbet 97</h1>
+      <span class="channel">#turkiye</span>
     </header>
 
     <div class="toolbar">
       <button type="button" id="clear">Yeni sohbet</button>
-      <button type="button" id="sing">Lülülü!</button>
+      <button type="button" id="sing" class="gold">Lülülü!</button>
     </div>
-
-    <svg id="clinic" class="clinic" viewBox="0 0 360 120" role="img"
-         aria-label="Hastane yatağında sırtüstü yatan, bacaklarını sallayan hamamböceği">
-      <defs>
-        <g id="roach">
-          <path d="M44 12 Q54 2 59 5 M44 18 Q54 28 59 25 M18 9 l-5 -8 M27 8 l0 -8 M35 9 l5 -8 M18 21 l-5 8 M27 22 l0 8 M35 21 l5 8"
-                fill="none" stroke="#3b1c0a" stroke-width="2"/>
-          <ellipse cx="25" cy="15" rx="21" ry="8" fill="#7a3b12"/>
-          <path d="M5 15 H40" stroke="#3b1c0a"/>
-          <circle cx="44" cy="15" r="5" fill="#5a2a0c"/>
-        </g>
-      </defs>
-
-      <rect class="floor" x="-600" y="102" width="1560" height="18"/>
-      <text class="sign" x="180" y="15">HAMAM BÖCEĞİ ACİL SERVİSİ</text>
-      <text class="cry" x="180" y="15">DOKTOR YOK MU DOKTOR!</text>
-
-      <!-- Serum askısı -->
-      <path class="metal" d="M42 106 V22 H56 V28 M32 106 H52"/>
-      <rect x="49" y="28" width="14" height="22" rx="3" fill="#bfe6ff" stroke="#000"/>
-      <path d="M56 50 Q58 82 128 72" fill="none" stroke="#5a9cc0"/>
-
-      <!-- Yatak -->
-      <path class="metal" d="M82 48 V106 M262 66 V106"/>
-      <rect x="82" y="82" width="180" height="13" fill="#fff" stroke="#000"/>
-      <rect x="86" y="70" width="44" height="13" rx="5" fill="#dfe9ff" stroke="#000"/>
-
-      <!-- Hasta -->
-      <g class="patient">
-        <path class="antenna" d="M103 54 Q92 32 76 36 M108 50 Q106 28 92 24"/>
-        <path class="leg" d="M138 56 l-5 -16 l-5 -12"/><path class="leg" d="M151 56 l-3 -16 l-3 -12"/><path class="leg" d="M164 56 l-1 -16 l-1 -12"/><path class="leg" d="M177 56 l2 -16 l2 -12"/><path class="leg" d="M190 56 l4 -16 l4 -12"/><path class="leg" d="M203 56 l6 -16 l6 -12"/>
-        <ellipse cx="172" cy="68" rx="56" ry="15" fill="#7a3b12" stroke="#3b1c0a" stroke-width="2"/>
-        <path d="M142 56 V80 M157 54 V82 M172 53 V83 M187 54 V82 M202 56 V80" stroke="#b56a32" stroke-width="2"/>
-        <circle cx="112" cy="62" r="14" fill="#5a2a0c" stroke="#3b1c0a" stroke-width="2"/>
-        <circle cx="106" cy="57" r="5" fill="#fff"/><circle cx="117" cy="57" r="5" fill="#fff"/>
-        <circle cx="106" cy="56" r="2"/><circle cx="117" cy="56" r="2"/>
-        <ellipse class="mouth" cx="112" cy="69" rx="4" ry="3" fill="#ff8a8a"/>
-      </g>
-      <g class="notes">
-        <text x="128" y="46">lü</text><text x="216" y="46">lü</text><text x="236" y="50">lü</text>
-      </g>
-
-      <!-- Krizde koşarak geçen doktor -->
-      <g class="doctor">
-        <text x="0" y="50">HAYDAAAR!</text>
-        <path class="leg" d="M-4 96 l-3 12"/><path class="leg" d="M4 96 l3 12"/>
-        <path class="antenna" d="M-3 58 Q-8 50 -14 54 M3 58 Q8 50 14 54"/>
-        <rect x="-10" y="72" width="20" height="26" rx="5" fill="#fff" stroke="#000"/>
-        <path d="M0 74 V97 M-10 80 L-20 72 M10 80 L20 72" stroke="#000" stroke-width="2"/>
-        <circle cx="0" cy="65" r="9" fill="#5a2a0c" stroke="#3b1c0a"/>
-        <circle cx="-3" cy="63" r="3" fill="#fff"/><circle cx="4" cy="63" r="3" fill="#fff"/>
-        <circle cx="-2" cy="63" r="1.2"/><circle cx="5" cy="63" r="1.2"/>
-      </g>
-
-      <!-- Nabız monitörü -->
-      <path class="metal" d="M314 66 V106 M302 106 H326"/>
-      <rect x="284" y="26" width="62" height="42" fill="#c0c0c0" stroke="#000"/>
-      <rect x="289" y="31" width="52" height="32" fill="#001a00"/>
-      <path class="pulse" d="M290 48 H302 L306 38 L311 58 L315 48 H323 L326 42 L329 48 H340"/>
-      <path class="flatline" d="M290 48 H340"/>
-    </svg>
 
     <div class="panes">
-      <div id="log" class="log" role="log" aria-label="Sohbet" tabindex="0"></div>
-      <aside class="nicks" aria-label="Odadakiler">
-        <div>@Retrocan</div>
-        <div>Misafir</div>
+      <aside class="profile" aria-label="Retrocan">
+        <div class="portrait">
+          <img class="idle" src="/static/img/retrocan.jpg" alt="Lülülü tişörtüyle gülümseyen hamamböceği Retrocan">
+          <img class="busy" src="/static/img/doktor.jpg" alt="Beyaz önlüklü, stetoskoplu doktor hamamböceği">
+          <img class="failed" src="/static/img/hasta.jpg" alt="Hastane koridorunda “Düktur yok mu düktur?!” diye bağıran hamamböceği">
+        </div>
+        <div class="card">
+          <h2>Retrocan</h2>
+          <p class="bio">24, İstanbul. İnternet kafede çalışıyor.</p>
+          <p class="status"><span class="led"></span><span id="status" role="status">Çevrimiçi</span></p>
+        </div>
+        <svg class="monitor" viewBox="0 0 240 48" preserveAspectRatio="none" aria-hidden="true">
+          <path class="pulse" pathLength="100" d="M0 26 H50 L58 12 L68 42 L76 26 H104 L110 20 L116 26 H160 L168 12 L178 42 L186 26 H240"/>
+          <path class="flatline" d="M0 26 H240"/>
+        </svg>
       </aside>
+
+      <section class="chat">
+        <div id="log" class="log" role="log" aria-label="Sohbet" tabindex="0"></div>
+        <form id="form" class="composer">
+          <label for="input">Mesaj</label>
+          <input id="input" type="text" maxlength="2000" autocomplete="off" autofocus>
+          <button type="submit" id="send">Gönder</button>
+        </form>
+      </section>
     </div>
-
-    <form id="form" class="composer">
-      <label for="input">Mesaj:</label>
-      <input id="input" type="text" maxlength="2000" autocomplete="off" autofocus>
-      <button type="submit" id="send">Gönder</button>
-    </form>
-
-    <footer id="status" class="statusbar" role="status">Bağlandı</footer>
   </main>
 
   <!-- Lülülü partisi: içini app.js doldurur -->
   <div id="party" class="party" aria-hidden="true"></div>
 
-  <script src="/static/app.js"></script>
+  <script src="/static/app.js?v=2"></script>
 </body>
 </html>
